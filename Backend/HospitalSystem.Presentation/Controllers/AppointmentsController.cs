@@ -1,7 +1,7 @@
 using HospitalSystem.Domain.Entities;
 using HospitalSystem.Domain.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalSystem.Presentation.Controllers;
 
@@ -17,16 +17,41 @@ public class AppointmentsController : ControllerBase
         _appointmentService = appointmentService;
     }
 
+    // Вспомогательный метод: достаем patientId из JWT-токена текущего пользователя
+    private int? GetCurrentPatientId()
+    {
+        var claim = User.FindFirst("patientId")?.Value;
+        return int.TryParse(claim, out int id) ? id : null;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get()
     {
         var appointments = await _appointmentService.GetAllAppointmentsAsync();
+
+        // Админ видит все записи, а пациент — только свои
+        if (!User.IsInRole("Admin"))
+        {
+            var patientId = GetCurrentPatientId();
+            appointments = appointments.Where(a => a.PatientId == patientId);
+        }
+
         return Ok(appointments);
     }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] Appointment appointment)
     {
+        // Обычному пациенту принудительно подставляем его PatientId из токена
+        if (!User.IsInRole("Admin"))
+        {
+            var patientId = GetCurrentPatientId();
+            if (patientId == null)
+                return Forbid();
+
+            appointment.PatientId = patientId.Value;
+        }
+
         try
         {
             var created = await _appointmentService.CreateAppointmentAsync(appointment);
@@ -37,16 +62,28 @@ public class AppointmentsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
-    
+
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] Appointment appointment)
     {
+        var all = await _appointmentService.GetAllAppointmentsAsync();
+        var existing = all.FirstOrDefault(a => a.Id == id);
+        if (existing == null)
+            return NotFound(new { message = "Запись не найдена." });
+
+        // Проверяем, что пациент редактирует именно свою запись
+        if (!User.IsInRole("Admin"))
+        {
+            var patientId = GetCurrentPatientId();
+            if (existing.PatientId != patientId)
+                return Forbid();
+
+            appointment.PatientId = patientId.Value;
+        }
+
         try
         {
             var updated = await _appointmentService.UpdateAppointmentAsync(id, appointment);
-            if (updated == null)
-                return NotFound(new { message = "Запись не найдена." });
-
             return Ok(updated);
         }
         catch (InvalidOperationException ex)
@@ -58,10 +95,16 @@ public class AppointmentsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var deleted = await _appointmentService.DeleteAppointmentAsync(id);
-        if (!deleted)
+        var all = await _appointmentService.GetAllAppointmentsAsync();
+        var existing = all.FirstOrDefault(a => a.Id == id);
+        if (existing == null)
             return NotFound(new { message = "Запись не найдена." });
 
+        // Проверяем, что пациент удаляет именно свою запись
+        if (!User.IsInRole("Admin") && existing.PatientId != GetCurrentPatientId())
+            return Forbid();
+
+        await _appointmentService.DeleteAppointmentAsync(id);
         return NoContent();
     }
 }

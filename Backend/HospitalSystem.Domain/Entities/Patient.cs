@@ -18,5 +18,8 @@ public class Patient : BaseEntity
     [StringLength(11)]
     public string PersonalNumber { get; set; } = string.Empty; // Rodné číslo
 
+    // Ссылка на Id пользователя из таблицы AspNetUsers (Identity)
+    public string? UserId { get; set; }
+    
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }
