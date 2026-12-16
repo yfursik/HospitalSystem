@@ -1,6 +1,16 @@
-
 <script setup>
+import { ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+
+const isLoggedIn = ref(!!localStorage.getItem('token'))
+
+function logout() {
+  localStorage.removeItem('token')
+  localStorage.removeItem('email')
+  localStorage.removeItem('roles')
+
+  window.location.href = '/'
+}
 </script>
 
 <template>
@@ -13,8 +23,31 @@ import { RouterLink, RouterView } from 'vue-router'
 
         <nav class="site-nav">
           <RouterLink to="/">Home</RouterLink>
-          <a href="/#services">Services</a>
-          <RouterLink to="/appointments">Appointments</RouterLink>
+
+          <RouterLink to="/services">Services</RouterLink>
+
+          <RouterLink to="/appointments">
+            Book Appointment
+          </RouterLink>
+
+          <template v-if="isLoggedIn">
+            <RouterLink to="/my-appointments">
+              My Appointments
+            </RouterLink>
+
+            <RouterLink to="/health-records">
+              Health Records
+            </RouterLink>
+
+            <button class="logout-button" @click="logout">
+              Logout
+            </button>
+          </template>
+
+          <template v-else>
+            <RouterLink to="/login">Login</RouterLink>
+            <RouterLink to="/register">Register</RouterLink>
+          </template>
         </nav>
       </div>
     </header>
@@ -26,3 +59,18 @@ import { RouterLink, RouterView } from 'vue-router'
     </footer>
   </div>
 </template>
+
+<style scoped>
+.logout-button {
+  background: none;
+  border: none;
+  color: #233b53;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.logout-button:hover {
+  color: #2476bd;
+}
+</style>
