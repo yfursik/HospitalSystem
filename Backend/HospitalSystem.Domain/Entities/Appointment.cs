@@ -1,14 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using HospitalSystem.Domain.Validation;
 
 namespace HospitalSystem.Domain.Entities;
 
 [Table("Appointments")]
+
 public class Appointment : BaseEntity
 {
     [Required]
+    [FutureDate]
     public DateTime AppointmentDate { get; set; }
-
+    
     [StringLength(255)]
     public string Reason { get; set; } = string.Empty;
 
@@ -19,4 +22,5 @@ public class Appointment : BaseEntity
     [ForeignKey("Patient")]
     public int PatientId { get; set; }
     public Patient? Patient { get; set; }
+     
 }

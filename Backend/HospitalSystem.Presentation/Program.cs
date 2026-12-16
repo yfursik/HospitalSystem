@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text.Json.Serialization;
+using HospitalSystem.Application.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,7 +44,7 @@ builder.Services.AddAuthentication(options =>
     });
 
 // Добавляем поддержку контроллеров для REST API
-builder.Services.AddControllers()
+builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
@@ -69,7 +70,7 @@ builder.Services.AddCors(options =>
 
 // DI: Регистрация паттерна Repository и сервисов
 builder.Services.AddScoped(typeof(HospitalSystem.Domain.Interfaces.IRepository<>), typeof(HospitalSystem.Infrastructure.Repositories.Repository<>));
-builder.Services.AddScoped<HospitalSystem.Domain.Interfaces.IPatientService, HospitalSystem.Application.Services.PatientService>();
+builder.Services.AddScoped<IPatientService, HospitalSystem.Application.Services.PatientService>();
 
 // Настройка подключения к MySQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -77,13 +78,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 var app = builder.Build();
-
-// Автоматическое заполнение БД тестовыми данными (Seed)
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    DbSeeder.Seed(dbContext);
-}
 
 if (app.Environment.IsDevelopment())
 {
@@ -99,26 +93,9 @@ app.UseAuthorization();
 // Включение маршрутизации контроллеров
 app.MapControllers();
 
-using (var scope = app.Services.CreateScope())
-{
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-
-    string[] roles = ["Admin", "Patient"];
-    foreach (var role in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(role))
-            await roleManager.CreateAsync(new IdentityRole(role));
-    }
-
-    var adminEmail = "admin@hospital.cz";
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
-    {
-        var admin = new IdentityUser { UserName = adminEmail, Email = adminEmail };
-        var result = await userManager.CreateAsync(admin, "admin123");
-        if (result.Succeeded)
-            await userManager.AddToRoleAsync(admin, "Admin");
-    }
-}   
+// Маршрутизация для MVC Admin Area (например: /Admin/Departments)
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Departments}/{action=Index}/{id?}");
 
 app.Run();
