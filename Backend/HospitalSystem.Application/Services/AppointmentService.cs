@@ -19,21 +19,15 @@ public class AppointmentService : IAppointmentService
 
     public async Task<Appointment> CreateAppointmentAsync(Appointment appointment)
     {
-        if (appointment.AppointmentDate < DateTime.Now)
-        {
-            throw new InvalidOperationException("Нельзя записаться на прошедшую дату или время.");
-        }
+        ValidateAppointmentDate(appointment.AppointmentDate);
 
         var existingAppointments = await _repository.GetAllAsync();
-
         bool isDoctorBusy = existingAppointments.Any(a =>
             a.DoctorId == appointment.DoctorId &&
             a.AppointmentDate == appointment.AppointmentDate);
 
         if (isDoctorBusy)
-        {
             throw new InvalidOperationException("Этот врач уже занят на выбранное время.");
-        }
 
         await _repository.AddAsync(appointment);
         return appointment;
@@ -45,8 +39,7 @@ public class AppointmentService : IAppointmentService
         if (existing == null)
             return null;
 
-        if (updatedAppointment.AppointmentDate < DateTime.Now)
-            throw new InvalidOperationException("Нельзя перенести запись на прошедшую дату или время.");
+        ValidateAppointmentDate(updatedAppointment.AppointmentDate);
 
         var allAppointments = await _repository.GetAllAsync();
         bool isDoctorBusy = allAppointments.Any(a =>
@@ -74,5 +67,18 @@ public class AppointmentService : IAppointmentService
 
         await _repository.DeleteAsync(existing);
         return true;
+    }
+
+    // Общая проверка даты и рабочих часов (Пн-Пт, с 09:00 до 16:00, ровно в начале часа)
+    private static void ValidateAppointmentDate(DateTime date)
+    {
+        if (date < DateTime.Now)
+            throw new InvalidOperationException("Нельзя записаться на прошедшую дату или время.");
+
+        if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
+            throw new InvalidOperationException("Запись возможна только с понедельника по пятницу.");
+
+        if (date.Hour < 9 || date.Hour > 16 || date.Minute != 0)
+            throw new InvalidOperationException("Запись возможна только с 09:00 до 16:00 (ровно в начале часа).");
     }
 }

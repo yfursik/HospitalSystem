@@ -28,6 +28,14 @@ public class MedicalRecordsController : ControllerBase
     [HttpGet("patient/{patientId}")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
+        // Обычный пациент может смотреть только свою медкарту
+        if (!User.IsInRole("Admin"))
+        {
+            var claim = User.FindFirst("patientId")?.Value;
+            if (!int.TryParse(claim, out int currentPatientId) || currentPatientId != patientId)
+                return Forbid();
+        }
+
         var records = await _medicalRecordService.GetByPatientIdAsync(patientId);
         return Ok(records);
     }
