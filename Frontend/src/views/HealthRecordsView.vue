@@ -4,10 +4,12 @@ import { ref, onMounted } from 'vue'
 const records = ref([])
 const loading = ref(false)
 const error = ref('')
+
 const token = localStorage.getItem('token')
+const patientId = localStorage.getItem('patientId')
 
 async function loadRecords() {
-  if (!token) {
+  if (!token || !patientId) {
     return
   }
 
@@ -16,7 +18,7 @@ async function loadRecords() {
 
   try {
     const response = await fetch(
-      'http://localhost:5064/api/medicalrecords/my',
+      `http://localhost:5064/api/medicalrecords/patient/${patientId}`,
       {
         headers: {
           Authorization: `Bearer ${token}`
@@ -31,7 +33,7 @@ async function loadRecords() {
     records.value = await response.json()
 
   } catch (err) {
-    error.value = 'Medical records are not available yet.'
+    error.value = 'Could not load your medical records.'
     console.error(err)
   } finally {
     loading.value = false
@@ -47,7 +49,6 @@ onMounted(loadRecords)
 
 <template>
   <main class="records-page">
-
     <h1>My Health Records</h1>
 
     <p class="subtitle">
@@ -62,8 +63,15 @@ onMounted(loadRecords)
       </RouterLink>
     </div>
 
-    <div v-else>
+    <div v-else-if="!patientId" class="message">
+      <h2>Patient Profile Not Found</h2>
 
+      <p>
+        Please log out and sign in again using a patient account.
+      </p>
+    </div>
+
+    <div v-else>
       <p v-if="loading">
         Loading medical records...
       </p>
@@ -97,10 +105,12 @@ onMounted(loadRecords)
 
         <p>
           <strong>Doctor:</strong>
+
           <span v-if="record.doctor">
             Dr. {{ record.doctor.firstName }}
             {{ record.doctor.lastName }}
           </span>
+
           <span v-else>
             Doctor #{{ record.doctorId }}
           </span>
@@ -113,11 +123,8 @@ onMounted(loadRecords)
             {{ record.description }}
           </p>
         </div>
-
       </div>
-
     </div>
-
   </main>
 </template>
 

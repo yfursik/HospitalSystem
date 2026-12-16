@@ -25,7 +25,7 @@ async function login() {
     const data = await response.json()
 
     if (!response.ok) {
-      error.value = data.message || 'Login failed'
+      error.value = data.message || 'Login failed.'
       return
     }
 
@@ -33,10 +33,17 @@ async function login() {
     localStorage.setItem('email', data.email)
     localStorage.setItem('roles', JSON.stringify(data.roles))
 
+    // Save the patient ID returned by the backend
+    if (data.patientId !== null && data.patientId !== undefined) {
+      localStorage.setItem('patientId', String(data.patientId))
+    } else {
+      localStorage.removeItem('patientId')
+    }
+
     window.location.href = '/appointments'
 
   } catch (err) {
-    error.value = 'Cannot connect to the server'
+    error.value = 'Cannot connect to the server.'
     console.error(err)
   } finally {
     loading.value = false

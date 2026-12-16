@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue'
 
 const appointments = ref([])
 const loading = ref(false)
+const saving = ref(false)
+
 const error = ref('')
 const message = ref('')
 
@@ -23,7 +25,14 @@ const timeSlots = [
   '16:00'
 ]
 
-// Load appointments from backend
+const today = new Date()
+
+const minDate =
+  today.getFullYear() + '-' +
+  String(today.getMonth() + 1).padStart(2, '0') + '-' +
+  String(today.getDate()).padStart(2, '0')
+
+// Load appointments
 async function loadAppointments() {
   if (!token) {
     return
@@ -34,7 +43,7 @@ async function loadAppointments() {
 
   try {
     const response = await fetch(
-      'http://localhost:5064/api/appointments/my',
+      'http://localhost:5064/api/appointments',
       {
         headers: {
           Authorization: `Bearer ${token}`
@@ -56,7 +65,7 @@ async function loadAppointments() {
   }
 }
 
-// Format appointment date
+// Format date
 function formatDate(date) {
   return new Date(date).toLocaleString('en-GB')
 }
@@ -73,6 +82,7 @@ async function cancelAppointment(id) {
 
   error.value = ''
   message.value = ''
+  saving.value = true
 
   try {
     const response = await fetch(
@@ -96,6 +106,8 @@ async function cancelAppointment(id) {
   } catch (err) {
     error.value = 'Could not cancel appointment.'
     console.error(err)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -116,12 +128,18 @@ function cancelReschedule() {
 
 // Save new appointment date and time
 async function saveReschedule(appointment) {
+  error.value = ''
+  message.value = ''
+
+  if (!newDate.value || !newTime.value) {
+    error.value = 'Please select a date and time.'
+    return
+  }
+
   const appointmentDate = `${newDate.value}T${newTime.value}:00`
   const selectedDate = new Date(appointmentDate)
 
-  const day = selectedDate.getDay()
-
-  if (day === 0 || day === 6) {
+  if (selectedDate.getDay() === 0 || selectedDate.getDay() === 6) {
     error.value = 'Appointments are not available on weekends.'
     return
   }
@@ -131,8 +149,7 @@ async function saveReschedule(appointment) {
     return
   }
 
-  error.value = ''
-  message.value = ''
+  saving.value = true
 
   try {
     const response = await fetch(
@@ -145,7 +162,6 @@ async function saveReschedule(appointment) {
         },
         body: JSON.stringify({
           doctorId: appointment.doctorId,
-          patientId: appointment.patientId,
           appointmentDate: appointmentDate,
           reason: appointment.reason
         })
@@ -153,7 +169,11 @@ async function saveReschedule(appointment) {
     )
 
     if (!response.ok) {
-      throw new Error('Failed to reschedule appointment')
+      const data = await response.json().catch(() => ({}))
+
+      throw new Error(
+        data.message || 'Failed to reschedule appointment.'
+      )
     }
 
     message.value = 'Appointment rescheduled successfully.'
@@ -162,8 +182,10 @@ async function saveReschedule(appointment) {
     await loadAppointments()
 
   } catch (err) {
-    error.value = 'Could not reschedule appointment.'
+    error.value = err.message
     console.error(err)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -172,7 +194,6 @@ onMounted(loadAppointments)
 
 <template>
   <main class="appointments-page">
-
     <h1>My Appointments</h1>
 
     <p class="subtitle">
@@ -188,7 +209,6 @@ onMounted(loadAppointments)
     </div>
 
     <div v-else>
-
       <p v-if="loading">
         Loading appointments...
       </p>
@@ -217,10 +237,15 @@ onMounted(loadAppointments)
         :key="appointment.id"
         class="appointment-card"
       >
-
         <h2>
-          Dr. {{ appointment.doctor?.firstName }}
-          {{ appointment.doctor?.lastName }}
+          <template v-if="appointment.doctor">
+            Dr. {{ appointment.doctor.firstName }}
+            {{ appointment.doctor.lastName }}
+          </template>
+
+          <template v-else>
+            Doctor #{{ appointment.doctorId }}
+          </template>
         </h2>
 
         <p>
@@ -234,9 +259,9 @@ onMounted(loadAppointments)
         </p>
 
         <div class="actions">
-
           <button
             class="edit-button"
+            :disabled="saving"
             @click="startReschedule(appointment)"
           >
             Reschedule
@@ -244,11 +269,11 @@ onMounted(loadAppointments)
 
           <button
             class="delete-button"
+            :disabled="saving"
             @click="cancelAppointment(appointment.id)"
           >
             Cancel Appointment
           </button>
-
         </div>
 
         <div
@@ -262,6 +287,7 @@ onMounted(loadAppointments)
             <input
               v-model="newDate"
               type="date"
+              :min="minDate"
               required
             />
           </label>
@@ -279,29 +305,30 @@ onMounted(loadAppointments)
             </select>
           </label>
 
-          <div class="actions">
+          <p class="hint">
+            Monday - Friday, 09:00 - 16:00
+          </p>
 
+          <div class="actions">
             <button
               class="save-button"
+              :disabled="saving"
               @click="saveReschedule(appointment)"
             >
-              Save Changes
+              {{ saving ? 'Saving...' : 'Save Changes' }}
             </button>
 
             <button
               class="back-button"
+              :disabled="saving"
               @click="cancelReschedule"
             >
               Back
             </button>
-
           </div>
         </div>
-
       </div>
-
     </div>
-
   </main>
 </template>
 
@@ -355,6 +382,11 @@ button,
   font: inherit;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .edit-button,
 .button,
 .save-button {
@@ -369,7 +401,7 @@ button,
   background: #6e7c8d;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   opacity: 0.85;
 }
 
@@ -421,5 +453,10 @@ select {
 
 .success {
   color: #2e7d32;
+}
+
+.hint {
+  font-size: 13px;
+  color: #526579;
 }
 </style>

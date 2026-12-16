@@ -6,7 +6,6 @@ const router = useRouter()
 
 const firstName = ref('')
 const lastName = ref('')
-const personalNumber = ref('')
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
@@ -18,26 +17,28 @@ async function register() {
   error.value = ''
 
   if (password.value !== confirmPassword.value) {
-    error.value = 'Passwords do not match'
+    error.value = 'Passwords do not match.'
     return
   }
 
   loading.value = true
 
   try {
-    const response = await fetch('http://localhost:5064/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        firstName: firstName.value,
-        lastName: lastName.value,
-        personalNumber: personalNumber.value,
-        email: email.value,
-        password: password.value
-      })
-    })
+    const response = await fetch(
+      'http://localhost:5064/api/auth/register',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          firstName: firstName.value.trim(),
+          lastName: lastName.value.trim(),
+          email: email.value,
+          password: password.value
+        })
+      }
+    )
 
     const data = await response.json()
 
@@ -45,7 +46,7 @@ async function register() {
       if (Array.isArray(data)) {
         error.value = data.map(item => item.description).join(', ')
       } else {
-        error.value = data.message || 'Registration failed'
+        error.value = data.message || 'Registration failed.'
       }
 
       return
@@ -54,7 +55,7 @@ async function register() {
     await router.push('/login')
 
   } catch (err) {
-    error.value = 'Cannot connect to the server'
+    error.value = 'Cannot connect to the server.'
     console.error(err)
   } finally {
     loading.value = false
@@ -66,10 +67,10 @@ async function register() {
   <main class="auth-page">
     <div class="auth-card">
       <h1>Create Account</h1>
+
       <p>Register as a new patient.</p>
 
       <form @submit.prevent="register">
-
         <label>
           First Name
           <input
@@ -86,17 +87,6 @@ async function register() {
             v-model="lastName"
             type="text"
             maxlength="50"
-            required
-          />
-        </label>
-
-        <label>
-          Personal Number
-          <input
-            v-model="personalNumber"
-            type="text"
-            maxlength="11"
-            placeholder="Patient identification number"
             required
           />
         </label>
@@ -179,8 +169,8 @@ label {
   flex-direction: column;
   gap: 8px;
   margin-top: 20px;
-  color: #163b65;
   font-weight: 600;
+  color: #163b65;
 }
 
 input {

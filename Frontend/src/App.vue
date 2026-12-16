@@ -8,6 +8,7 @@ function logout() {
   localStorage.removeItem('token')
   localStorage.removeItem('email')
   localStorage.removeItem('roles')
+  localStorage.removeItem('patientId')
 
   window.location.href = '/'
 }
