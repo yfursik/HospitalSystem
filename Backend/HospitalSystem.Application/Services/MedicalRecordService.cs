@@ -29,4 +29,21 @@ public class MedicalRecordService : IMedicalRecordService
         await _repository.AddAsync(record);
         return record;
     }
+
+    public async Task<MedicalRecord> UpdateAsync(int id, MedicalRecord record)
+    {
+        record.Id = id;
+        await _repository.UpdateAsync(record);
+        return record;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var existing = await _repository.GetByIdAsync(id);
+        if (existing == null)
+            return false;
+
+        await _repository.DeleteAsync(existing);
+        return true;
+    }
 }
