@@ -1,11 +1,13 @@
 using HospitalSystem.Application.Interfaces;
 using HospitalSystem.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HospitalSystem.Presentation.Areas.Admin.Controllers;
 
 // Атрибут [Area("Admin")] указывает, что этот контроллер относится к папке Areas/Admin
 [Area("Admin")]
+[Authorize(Roles = "Admin", AuthenticationSchemes = "Identity.Application")]
 public class DepartmentsController : Controller
 {
     private readonly IDepartmentService _departmentService;
