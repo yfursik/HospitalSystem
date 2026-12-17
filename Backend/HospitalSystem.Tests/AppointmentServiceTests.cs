@@ -8,7 +8,7 @@ namespace HospitalSystem.Tests;
 
 public class AppointmentServiceTests
 {
-    // Вспомогательный метод: берет ближайший будущий нужный день недели, чтобы тесты не ломались в выходные
+    // Pomocná metoda: vrátí nejbližší budoucí zadaný den v týdnu, aby testy neselhávaly podle aktuálního data
     private static DateTime GetNextDayOfWeek(DayOfWeek day, int hour)
     {
         var date = DateTime.Today.AddDays(1);
@@ -21,7 +21,7 @@ public class AppointmentServiceTests
     [Fact]
     public async Task CreateAppointmentAsync_CreatesAppointment_WhenValid()
     {
-        // Arrange (подготовка: имитируем пустую таблицу записей)
+        // Arrange (příprava: mock repozitáře simuluje prázdnou tabulku návštěv)
         var mockRepo = new Mock<IRepository<Appointment>>();
         mockRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Appointment>());
         var service = new AppointmentService(mockRepo.Object);
@@ -34,10 +34,10 @@ public class AppointmentServiceTests
             Reason = "Checkup"
         };
 
-        // Act (выполнение)
+        // Act (provedení)
         var result = await service.CreateAppointmentAsync(appointment);
 
-        // Assert (проверка: запись вернулась и метод AddAsync вызвался 1 раз)
+        // Assert (ověření: návštěva byla vrácena a metoda AddAsync byla zavolána právě jednou)
         Assert.NotNull(result);
         mockRepo.Verify(r => r.AddAsync(appointment), Times.Once);
     }
@@ -45,7 +45,7 @@ public class AppointmentServiceTests
     [Fact]
     public async Task CreateAppointmentAsync_ThrowsException_WhenDateIsInPast()
     {
-        // Arrange
+        // Arrange (termín v minulosti)
         var mockRepo = new Mock<IRepository<Appointment>>();
         var service = new AppointmentService(mockRepo.Object);
 
@@ -56,7 +56,7 @@ public class AppointmentServiceTests
             AppointmentDate = DateTime.Now.AddDays(-1)
         };
 
-        // Act & Assert (ожидаем ошибку бизнес-логики)
+        // Act & Assert (očekáváme výjimku z obchodní logiky)
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.CreateAppointmentAsync(appointment));
     }
@@ -64,7 +64,7 @@ public class AppointmentServiceTests
     [Fact]
     public async Task CreateAppointmentAsync_ThrowsException_WhenDateIsWeekend()
     {
-        // Arrange
+        // Arrange (termín připadá na sobotu)
         var mockRepo = new Mock<IRepository<Appointment>>();
         var service = new AppointmentService(mockRepo.Object);
 
@@ -75,7 +75,7 @@ public class AppointmentServiceTests
             AppointmentDate = GetNextDayOfWeek(DayOfWeek.Saturday, 10)
         };
 
-        // Act & Assert
+        // Act & Assert (o víkendu se objednat nelze)
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.CreateAppointmentAsync(appointment));
     }
@@ -83,7 +83,7 @@ public class AppointmentServiceTests
     [Fact]
     public async Task CreateAppointmentAsync_ThrowsException_WhenDoctorIsBusy()
     {
-        // Arrange (имитируем, что врач уже занят на это время)
+        // Arrange (simulujeme, že lékař je v tomto čase už obsazený)
         var slot = GetNextDayOfWeek(DayOfWeek.Tuesday, 11);
         var existing = new List<Appointment>
         {
@@ -101,7 +101,7 @@ public class AppointmentServiceTests
             AppointmentDate = slot
         };
 
-        // Act & Assert
+        // Act & Assert (stejný lékař a stejný čas = kolize)
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.CreateAppointmentAsync(newAppointment));
     }

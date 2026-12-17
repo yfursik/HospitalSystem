@@ -15,6 +15,7 @@ public class AppointmentService : IAppointmentService
 
     public async Task<IEnumerable<Appointment>> GetAllAppointmentsAsync()
     {
+        // Eager loading: spolu s návštěvami načteme i navigační vlastnosti Doctor a Patient
         return await _repository.GetAllAsync(a => a.Doctor!, a => a.Patient!);
     }
 
@@ -22,6 +23,7 @@ public class AppointmentService : IAppointmentService
     {
         ValidateAppointmentDate(appointment.AppointmentDate);
 
+        // Kontrola kolize: lékař nemůže mít ve stejném čase dvě návštěvy
         var existingAppointments = await _repository.GetAllAsync();
         bool isDoctorBusy = existingAppointments.Any(a =>
             a.DoctorId == appointment.DoctorId &&
@@ -42,6 +44,7 @@ public class AppointmentService : IAppointmentService
 
         ValidateAppointmentDate(updatedAppointment.AppointmentDate);
 
+        // Při úpravě vynecháme upravovanou návštěvu (a.Id != id), jinak by kolidovala sama se sebou
         var allAppointments = await _repository.GetAllAsync();
         bool isDoctorBusy = allAppointments.Any(a =>
             a.Id != id &&
@@ -70,7 +73,8 @@ public class AppointmentService : IAppointmentService
         return true;
     }
 
-    // Общая проверка даты и рабочих часов (Пн-Пт, с 09:00 до 16:00, ровно в начале часа)
+    // Společná validace data a ordinačních hodin (Po–Pá, 09:00–16:00, vždy v celou hodinu)
+    // Porušení pravidla se signalizuje výjimkou InvalidOperationException, kterou kontroler převede na 400 Bad Request
     private static void ValidateAppointmentDate(DateTime date)
     {
         if (date < DateTime.Now)

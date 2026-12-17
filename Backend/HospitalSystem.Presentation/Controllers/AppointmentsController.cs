@@ -8,6 +8,7 @@ namespace HospitalSystem.Presentation.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+// Všechny endpointy vyžadují přihlášení (platný JWT token)
 [Authorize]
 public class AppointmentsController : ControllerBase
 {
@@ -18,7 +19,7 @@ public class AppointmentsController : ControllerBase
         _appointmentService = appointmentService;
     }
 
-    // Вспомогательный метод: достаем patientId из JWT-токена текущего пользователя
+    // Pomocná metoda: získá patientId z claimu v JWT tokenu aktuálního uživatele
     private int? GetCurrentPatientId()
     {
         var claim = User.FindFirst("patientId")?.Value;
@@ -30,7 +31,7 @@ public class AppointmentsController : ControllerBase
     {
         var appointments = await _appointmentService.GetAllAppointmentsAsync();
 
-        // Админ видит все записи, а пациент — только свои
+        // Admin vidí všechny návštěvy, pacient pouze své vlastní
         if (!User.IsInRole("Admin"))
         {
             var patientId = GetCurrentPatientId();
@@ -43,7 +44,7 @@ public class AppointmentsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] Appointment appointment)
     {
-        // Обычному пациенту принудительно подставляем его PatientId из токена
+        // Běžnému pacientovi vždy dosadíme PatientId z tokenu, nemůže tedy vytvořit návštěvu za jiného pacienta
         if (!User.IsInRole("Admin"))
         {
             var patientId = GetCurrentPatientId();
@@ -60,6 +61,7 @@ public class AppointmentsController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
+            // Porušení obchodních pravidel ze služby vracíme jako 400 Bad Request
             return BadRequest(new { message = ex.Message });
         }
     }
@@ -72,7 +74,7 @@ public class AppointmentsController : ControllerBase
         if (existing == null)
             return NotFound(new { message = "Appointment not found." });
 
-        // Проверяем, что пациент редактирует именно свою запись
+        // Ověříme, že pacient upravuje právě svou vlastní návštěvu
         if (!User.IsInRole("Admin"))
         {
             var patientId = GetCurrentPatientId();
@@ -101,7 +103,7 @@ public class AppointmentsController : ControllerBase
         if (existing == null)
             return NotFound(new { message = "Appointment not found." });
 
-        // Проверяем, что пациент удаляет именно свою запись
+        // Ověříme, že pacient maže právě svou vlastní návštěvu
         if (!User.IsInRole("Admin") && existing.PatientId != GetCurrentPatientId())
             return Forbid();
 

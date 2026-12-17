@@ -17,6 +17,7 @@ public class DoctorsController : ControllerBase
         _doctorService = doctorService;
     }
 
+    // Čtení je veřejné; vytváření, úpravy a mazání jsou povoleny pouze roli Admin
     [HttpGet]
     public async Task<IActionResult> Get()
     {

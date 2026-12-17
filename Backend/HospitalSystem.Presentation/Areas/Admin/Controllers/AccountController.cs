@@ -27,6 +27,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(string email, string password)
     {
+        // Do administrace se smí přihlásit pouze uživatel s rolí Admin
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null || !await _userManager.IsInRoleAsync(user, "Admin"))
         {
@@ -34,6 +35,7 @@ public class AccountController : Controller
             return View();
         }
 
+        // SignInManager vytvoří autentizační cookie (schéma Identity.Application), nikoliv JWT token
         var result = await _signInManager.PasswordSignInAsync(
             user, password, isPersistent: false, lockoutOnFailure: false);
 

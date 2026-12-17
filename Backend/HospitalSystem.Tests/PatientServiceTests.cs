@@ -11,7 +11,7 @@ public class PatientServiceTests
     [Fact]
     public async Task GetAllPatientsAsync_ReturnsAllPatients()
     {
-        // Подготавливаем тестовые данные (без реальной базы)
+        // Arrange (testovací data bez skutečné databáze – repozitář je nahrazen mockem)
         var mockRepo = new Mock<IRepository<Patient>>();
         var expectedPatients = new List<Patient>
         {
@@ -21,10 +21,10 @@ public class PatientServiceTests
         
         var service = new PatientService(mockRepo.Object);
 
-        // Выполняем метод
+        // Act (zavoláme testovanou metodu)
         var result = await service.GetAllPatientsAsync();
 
-        // Проверяем результат
+        // Assert (ověříme výsledek)
         Assert.NotNull(result);
         Assert.Single(result);
         Assert.Equal("Test", result.First().FirstName);

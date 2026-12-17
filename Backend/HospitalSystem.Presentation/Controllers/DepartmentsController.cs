@@ -17,6 +17,7 @@ public class DepartmentsController : ControllerBase
         _departmentService = departmentService;
     }
 
+    // Čtení je veřejné; vytváření, úpravy a mazání jsou povoleny pouze roli Admin
     [HttpGet]
     public async Task<IActionResult> Get()
     {

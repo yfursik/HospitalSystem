@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HospitalSystem.Domain.Validation;
 
-// Собственный атрибут валидации: проверяет, что дата находится в будущем
+// Vlastní validační atribut: ověřuje, že datum leží v budoucnosti
+// Vyhodnocuje se automaticky při validaci modelu (ModelState) v ASP.NET Core
 public class FutureDateAttribute : ValidationAttribute
 {
     public FutureDateAttribute()
@@ -17,6 +18,7 @@ public class FutureDateAttribute : ValidationAttribute
             return date > DateTime.Now;
         }
 
+        // Null nebo hodnota jiného typu než DateTime je považována za neplatnou
         return false;
     }
 }

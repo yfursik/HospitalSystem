@@ -17,6 +17,7 @@ public class Repository<T> : IRepository<T> where T : class
     }
     public async Task<IEnumerable<T>> GetAllAsync(params Expression<Func<T, object>>[] includes)
     {
+        // Pro každou předanou navigační vlastnost přidáme Include (eager loading)
         IQueryable<T> query = _dbSet;
         foreach (var include in includes)
         {

@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace HospitalSystem.Presentation.Areas.Admin.Controllers;
 
-// Атрибут [Area("Admin")] указывает, что этот контроллер относится к папке Areas/Admin
+// Atribut [Area("Admin")] určuje, že kontroler patří do složky Areas/Admin
+// Přístup má pouze role Admin; autentizace probíhá přes cookie (Identity.Application),
+// protože výchozí schéma aplikace je JWT pro REST API
 [Area("Admin")]
 [Authorize(Roles = "Admin", AuthenticationSchemes = "Identity.Application")]
 public class DepartmentsController : Controller
@@ -17,20 +19,20 @@ public class DepartmentsController : Controller
         _departmentService = departmentService;
     }
 
-    // GET: /Admin/Departments — показать список всех отделений
+    // GET: /Admin/Departments — zobrazí seznam všech oddělení
     public async Task<IActionResult> Index()
     {
         var departments = await _departmentService.GetAllDepartmentsAsync();
         return View(departments);
     }
 
-    // GET: /Admin/Departments/Create — открыть форму создания
+    // GET: /Admin/Departments/Create — otevře formulář pro vytvoření
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: /Admin/Departments/Create — сохранить новое отделение
+    // POST: /Admin/Departments/Create — uloží nové oddělení
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Department department)
@@ -42,7 +44,7 @@ public class DepartmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: /Admin/Departments/Edit/1 — открыть форму редактирования
+    // GET: /Admin/Departments/Edit/1 — otevře formulář pro úpravu
     public async Task<IActionResult> Edit(int id)
     {
         var all = await _departmentService.GetAllDepartmentsAsync();
@@ -53,7 +55,7 @@ public class DepartmentsController : Controller
         return View(department);
     }
 
-    // POST: /Admin/Departments/Edit/1 — сохранить изменения
+    // POST: /Admin/Departments/Edit/1 — uloží změny
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, Department department)
@@ -65,7 +67,7 @@ public class DepartmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: /Admin/Departments/Delete/1 — удалить отделение
+    // POST: /Admin/Departments/Delete/1 — smaže oddělení
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)

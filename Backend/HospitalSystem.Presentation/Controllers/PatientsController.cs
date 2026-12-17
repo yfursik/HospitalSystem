@@ -7,6 +7,7 @@ namespace HospitalSystem.Presentation.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+// Správa pacientů je dostupná pouze pro roli Admin
 [Authorize(Roles = "Admin")]
 public class PatientsController : ControllerBase
 {

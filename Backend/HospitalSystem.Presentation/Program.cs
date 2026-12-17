@@ -11,7 +11,7 @@ using HospitalSystem.Application.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Настройка Identity
+// Konfigurace ASP.NET Core Identity (uživatelé, role, pravidla pro hesla)
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     {
         options.Password.RequireDigit = true;
@@ -22,13 +22,16 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// Cookie autentizace pro MVC administraci: nepřihlášený uživatel nebo uživatel bez oprávnění
+// je přesměrován na přihlašovací stránku
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Admin/Account/Login";
     options.AccessDeniedPath = "/Admin/Account/Login";
 });
 
-// Настройка JWT-аутентификации
+// Konfigurace JWT autentizace – JWT je výchozí schéma pro REST API;
+// Admin Area si cookie schéma volí explicitně v atributu [Authorize]
 var jwtKey = builder.Configuration["Jwt:Key"]!;
 builder.Services.AddAuthentication(options =>
     {
@@ -37,6 +40,7 @@ builder.Services.AddAuthentication(options =>
     })
     .AddJwtBearer(options =>
     {
+        // Ověřujeme vydavatele, příjemce, dobu platnosti i podpis tokenu
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -49,36 +53,38 @@ builder.Services.AddAuthentication(options =>
         };
     });
 
-// Добавляем поддержку контроллеров для REST API
+// Kontrolery pro REST API i MVC views (Admin Area)
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
     {
+        // IgnoreCycles zabrání nekonečnému zacyklení při serializaci navigačních vlastností
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
 
 
+// DI: registrace aplikačních služeb (Scoped = jedna instance na HTTP požadavek)
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
-// Разрешаем запросы с локального Vue-фронтенда
+// CORS: povolíme požadavky z lokálního Vue frontendu
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Стандартный порт локального сервера Vite
+        policy.WithOrigins("http://localhost:5173") // Výchozí port lokálního serveru Vite
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
-// DI: Регистрация паттерна Repository и сервисов
+// DI: registrace generického Repository a služeb
 builder.Services.AddScoped(typeof(HospitalSystem.Domain.Interfaces.IRepository<>), typeof(HospitalSystem.Infrastructure.Repositories.Repository<>));
 builder.Services.AddScoped<IPatientService, HospitalSystem.Application.Services.PatientService>();
 
-// Настройка подключения к MySQL
+// Připojení k databázi MySQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
@@ -93,13 +99,14 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 
+// Pořadí je důležité: nejprve autentizace (kdo je uživatel), potom autorizace (co smí)
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Включение маршрутизации контроллеров
+// Mapování API kontrolerů (atributové směrování)
 app.MapControllers();
 
-// Маршрутизация для MVC Admin Area (например: /Admin/Departments)
+// Směrování pro MVC Admin Area (např. /Admin/Departments)
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Departments}/{action=Index}/{id?}");

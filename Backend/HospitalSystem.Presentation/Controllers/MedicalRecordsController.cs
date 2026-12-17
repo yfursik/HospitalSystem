@@ -29,7 +29,7 @@ public class MedicalRecordsController : ControllerBase
     [HttpGet("patient/{patientId}")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
-        // Обычный пациент может смотреть только свою медкарту
+        // Běžný pacient smí zobrazit pouze svou vlastní zdravotní dokumentaci (patientId z tokenu)
         if (!User.IsInRole("Admin"))
         {
             var claim = User.FindFirst("patientId")?.Value;
