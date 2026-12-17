@@ -48,4 +48,23 @@ public class MedicalRecordsController : ControllerBase
         var created = await _medicalRecordService.CreateAsync(record);
         return CreatedAtAction(nameof(GetByPatient), new { patientId = created.PatientId }, created);
     }
+    
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Update(int id, [FromBody] MedicalRecord record)
+    {
+        var updated = await _medicalRecordService.UpdateAsync(id, record);
+        return Ok(updated);
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await _medicalRecordService.DeleteAsync(id);
+        if (!deleted)
+            return NotFound(new { message = "Medical record not found." });
+
+        return NoContent();
+    }
 }
