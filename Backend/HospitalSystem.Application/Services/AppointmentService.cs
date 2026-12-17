@@ -1,3 +1,4 @@
+using HospitalSystem.Application.Interfaces;
 using HospitalSystem.Domain.Entities;
 using HospitalSystem.Domain.Interfaces;
 
@@ -27,7 +28,7 @@ public class AppointmentService : IAppointmentService
             a.AppointmentDate == appointment.AppointmentDate);
 
         if (isDoctorBusy)
-            throw new InvalidOperationException("Этот врач уже занят на выбранное время.");
+            throw new InvalidOperationException("This doctor is already booked for the selected time.");
 
         await _repository.AddAsync(appointment);
         return appointment;
@@ -48,7 +49,7 @@ public class AppointmentService : IAppointmentService
             a.AppointmentDate == updatedAppointment.AppointmentDate);
 
         if (isDoctorBusy)
-            throw new InvalidOperationException("Этот врач уже занят на выбранное время.");
+            throw new InvalidOperationException("This doctor is already booked for the selected time.");
 
         existing.AppointmentDate = updatedAppointment.AppointmentDate;
         existing.Reason = updatedAppointment.Reason;
@@ -73,12 +74,12 @@ public class AppointmentService : IAppointmentService
     private static void ValidateAppointmentDate(DateTime date)
     {
         if (date < DateTime.Now)
-            throw new InvalidOperationException("Нельзя записаться на прошедшую дату или время.");
+            throw new InvalidOperationException("Cannot book an appointment in the past.");
 
         if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
-            throw new InvalidOperationException("Запись возможна только с понедельника по пятницу.");
+            throw new InvalidOperationException("Appointments are available only from Monday to Friday.");
 
         if (date.Hour < 9 || date.Hour > 16 || date.Minute != 0)
-            throw new InvalidOperationException("Запись возможна только с 09:00 до 16:00 (ровно в начале часа).");
+            throw new InvalidOperationException("Appointments are available only between 09:00 and 16:00 on the hour.");
     }
 }

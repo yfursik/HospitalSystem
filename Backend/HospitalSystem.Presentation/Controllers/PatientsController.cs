@@ -1,3 +1,4 @@
+using HospitalSystem.Application.Interfaces;
 using HospitalSystem.Domain.Entities;
 using HospitalSystem.Domain.Interfaces;
 using Microsoft.AspNetCore.Mvc;

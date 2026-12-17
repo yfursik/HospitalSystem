@@ -49,7 +49,7 @@ public class AuthController : ControllerBase
         };
         await _patientRepository.AddAsync(patient);
 
-        return Ok(new { message = "Пользователь успешно зарегистрирован", patientId = patient.Id });
+        return Ok(new { message = "User registered successfully.", patientId = patient.Id });
     }
 
     [HttpPost("login")]
@@ -57,7 +57,7 @@ public class AuthController : ControllerBase
     {
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null || !await _userManager.CheckPasswordAsync(user, dto.Password))
-            return Unauthorized(new { message = "Неверный email или пароль" });
+            return Unauthorized(new { message = "Invalid email or password." });
 
         var roles = await _userManager.GetRolesAsync(user);
 

@@ -69,6 +69,18 @@ namespace HospitalSystem.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Departments");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Cardiology"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Neurology"
+                        });
                 });
 
             modelBuilder.Entity("HospitalSystem.Domain.Entities.Doctor", b =>
@@ -102,6 +114,24 @@ namespace HospitalSystem.Infrastructure.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.ToTable("Doctors");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DepartmentId = 2,
+                            FirstName = "Gregory",
+                            LastName = "House",
+                            Specialization = "Diagnostician"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DepartmentId = 1,
+                            FirstName = "John",
+                            LastName = "Dorian",
+                            Specialization = "Internal Medicine"
+                        });
                 });
 
             modelBuilder.Entity("HospitalSystem.Domain.Entities.MedicalRecord", b =>
@@ -189,6 +219,22 @@ namespace HospitalSystem.Infrastructure.Migrations
                         .HasDatabaseName("RoleNameIndex");
 
                     b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "role-admin",
+                            ConcurrencyStamp = "1",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = "role-patient",
+                            ConcurrencyStamp = "2",
+                            Name = "Patient",
+                            NormalizedName = "PATIENT"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

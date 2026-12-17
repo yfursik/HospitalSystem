@@ -1,3 +1,4 @@
+using HospitalSystem.Application.Interfaces;
 using HospitalSystem.Domain.Entities;
 using HospitalSystem.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -69,7 +70,7 @@ public class AppointmentsController : ControllerBase
         var all = await _appointmentService.GetAllAppointmentsAsync();
         var existing = all.FirstOrDefault(a => a.Id == id);
         if (existing == null)
-            return NotFound(new { message = "Запись не найдена." });
+            return NotFound(new { message = "Appointment not found." });
 
         // Проверяем, что пациент редактирует именно свою запись
         if (!User.IsInRole("Admin"))
@@ -98,7 +99,7 @@ public class AppointmentsController : ControllerBase
         var all = await _appointmentService.GetAllAppointmentsAsync();
         var existing = all.FirstOrDefault(a => a.Id == id);
         if (existing == null)
-            return NotFound(new { message = "Запись не найдена." });
+            return NotFound(new { message = "Appointment not found." });
 
         // Проверяем, что пациент удаляет именно свою запись
         if (!User.IsInRole("Admin") && existing.PatientId != GetCurrentPatientId())

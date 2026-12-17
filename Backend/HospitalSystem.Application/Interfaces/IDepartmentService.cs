@@ -1,6 +1,6 @@
 using HospitalSystem.Domain.Entities;
 
-namespace HospitalSystem.Domain.Interfaces;
+namespace HospitalSystem.Application.Interfaces;
 
 public interface IDepartmentService
 {

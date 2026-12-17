@@ -1,3 +1,4 @@
+using HospitalSystem.Application.Interfaces;
 using HospitalSystem.Domain.Entities;
 using HospitalSystem.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -45,7 +46,7 @@ public class DoctorsController : ControllerBase
     {
         var deleted = await _doctorService.DeleteDoctorAsync(id);
         if (!deleted)
-            return NotFound(new { message = "Врач не найден." });
+            return NotFound(new { message = "Doctor not found." });
 
         return NoContent();
     }
