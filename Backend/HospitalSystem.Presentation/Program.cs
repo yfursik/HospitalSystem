@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text.Json.Serialization;
 using HospitalSystem.Application.Interfaces;
+using HospitalSystem.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,13 +69,14 @@ builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 // CORS: povolíme požadavky z lokálního Vue frontendu
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Výchozí port lokálního serveru Vite
+        policy.WithOrigins("http://localhost:5174") // Výchozí port lokálního serveru Vite
             .AllowAnyHeader()
             .AllowAnyMethod();
     });

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+using HospitalSystem.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalSystem.Presentation.Areas.Admin.Controllers;
@@ -6,15 +6,11 @@ namespace HospitalSystem.Presentation.Areas.Admin.Controllers;
 [Area("Admin")]
 public class AccountController : Controller
 {
-    private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly IAuthService _authService;
 
-    public AccountController(
-        SignInManager<IdentityUser> signInManager,
-        UserManager<IdentityUser> userManager)
+    public AccountController(IAuthService authService)
     {
-        _signInManager = signInManager;
-        _userManager = userManager;
+        _authService = authService;
     }
 
     [HttpGet]
@@ -27,22 +23,18 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(string email, string password)
     {
-        // Do administrace se smí přihlásit pouze uživatel s rolí Admin
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user == null || !await _userManager.IsInRoleAsync(user, "Admin"))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            ViewBag.Error = "Invalid credentials or insufficient permissions (Admin role required).";
+            ViewBag.Error = "Email and password are required.";
             return View();
         }
 
-        // SignInManager vytvoří autentizační cookie (schéma Identity.Application), nikoliv JWT token
-        var result = await _signInManager.PasswordSignInAsync(
-            user, password, isPersistent: false, lockoutOnFailure: false);
+        var result = await _authService.AdminLoginAsync(email, password);
 
         if (result.Succeeded)
             return RedirectToAction("Index", "Departments", new { area = "Admin" });
 
-        ViewBag.Error = "Invalid email or password.";
+        ViewBag.Error = result.ErrorMessage;
         return View();
     }
 
@@ -50,7 +42,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await _signInManager.SignOutAsync();
+        await _authService.AdminLogoutAsync();
         return RedirectToAction(nameof(Login));
     }
 }

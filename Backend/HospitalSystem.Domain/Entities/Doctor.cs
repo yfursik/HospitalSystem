@@ -7,18 +7,19 @@ namespace HospitalSystem.Domain.Entities;
 public class Doctor : BaseEntity
 {
     [Required]
-    [StringLength(50)]
+    [StringLength(50, MinimumLength = 2)]
     public string FirstName { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(50)]
+    [StringLength(50, MinimumLength = 2)]
     public string LastName { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(100)]
+    [StringLength(100, MinimumLength = 2)]
     public string Specialization { get; set; } = string.Empty;
 
     [ForeignKey("Department")]
+    [Range(1, int.MaxValue, ErrorMessage = "DepartmentId must be greater than 0.")]
     public int DepartmentId { get; set; }
     public Department? Department { get; set; }
 

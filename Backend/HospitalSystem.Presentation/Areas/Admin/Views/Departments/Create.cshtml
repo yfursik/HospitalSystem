@@ -13,7 +13,8 @@
     @Html.AntiForgeryToken()
     <div class="mb-3">
         <label class="form-label">Department Name</label>
-        <input type="text" name="Name" class="form-control" required />
+        <input type="text" name="Name" value="@Model?.Name" class="form-control" required minlength="2" maxlength="100" />
+        @Html.ValidationMessage("Name", "", new { @class = "text-danger" })
     </div>
     <button type="submit" class="btn btn-success">Save</button>
     <a href="/Admin/Departments" class="btn btn-secondary">Back</a>
